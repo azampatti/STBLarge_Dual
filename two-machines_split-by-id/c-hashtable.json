@@ -1,0 +1,818 @@
+{
+ "name": "c-hashtable",
+ "cat": "orig",
+ "lib": "stbl/libstbl.so",
+ "ctx": 262144,
+ "turns": [
+  {
+   "turn": 0,
+   "prefill_tokens": 37,
+   "prefill_s": 3.413,
+   "gen_tokens": 910,
+   "decode_s": 22.165,
+   "decode_tok_s": 41.01,
+   "passes": 143,
+   "tokens_per_pass": 6.357,
+   "drafts_verified_per_pass": 6.119,
+   "leaves": 0,
+   "leaves_kept": 0,
+   "leaf_stats": null,
+   "draft_ms": 10.4,
+   "verify_ms": 144.5,
+   "misses_per_token": 4.19,
+   "draft_misses_per_pass": 0.66,
+   "pf": {
+    "issued": 3209,
+    "routed_landed": 339,
+    "routed_reading": 1163,
+    "cancelled": 212
+   },
+   "blocking": {
+    "miss": 3203,
+    "taken": 603,
+    "reading": 1161
+   },
+   "blocking_per_token": 5.46,
+   "read_wait_ms_per_token": 9.126,
+   "stall_ms_per_token": 9.032,
+   "stalls_per_token": 3.015,
+   "io_mib": {
+    "demand": 68508.0,
+    "prefetch": 41597.9,
+    "background": 1656.0,
+    "draft": 1692.0,
+    "rows": 78.2,
+    "prefill": 0.0,
+    "pf_used": 25866.0,
+    "pf_wasted": 15731.9
+   },
+   "wasted_mib_per_pass": 110.01,
+   "prefill_io_mib": 36971.1,
+   "guess": {
+    "all": {
+     "need": 5243,
+     "miss": 3203,
+     "coverage": {
+      "router": 0.1356,
+      "stall": 0.2535,
+      "both": 0.0,
+      "ahead2": 0.0
+     },
+     "coverage_any": 0.3891,
+     "by_source": {
+      "router": [
+       263,
+       404,
+       44,
+       966
+      ],
+      "stall": [
+       10,
+       751,
+       568,
+       203
+      ],
+      "both": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "ahead2": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "lead_ms": {
+      "router": 3.136,
+      "stall": 4.364,
+      "both": null,
+      "ahead2": null
+     }
+    },
+    "stalled": {
+     "need": 5108,
+     "miss": 3203,
+     "coverage": {
+      "router": 0.1134,
+      "stall": 0.2596,
+      "both": 0.0,
+      "ahead2": 0.0
+     },
+     "coverage_any": 0.3729,
+     "by_source": {
+      "router": [
+       134,
+       401,
+       44,
+       471
+      ],
+      "stall": [
+       8,
+       750,
+       568,
+       180
+      ],
+      "both": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "ahead2": [
+       0,
+       0,
+       0,
+       0
+      ]
+     },
+     "lead_ms": {
+      "router": 3.129,
+      "stall": 4.366,
+      "both": null,
+      "ahead2": null
+     }
+    },
+    "hit_by_rank": {
+     "router": {
+      "0": [
+       303,
+       583
+      ],
+      "1": [
+       371,
+       1016
+      ],
+      "2": [
+       29,
+       58
+      ],
+      "3": [
+       8,
+       20
+      ],
+      "4-5": [
+       0,
+       0
+      ],
+      "6+": [
+       0,
+       0
+      ]
+     },
+     "stall": {
+      "0": [
+       1259,
+       1438
+      ],
+      "1": [
+       64,
+       84
+      ],
+      "2": [
+       5,
+       9
+      ],
+      "3": [
+       1,
+       1
+      ],
+      "4-5": [
+       0,
+       0
+      ],
+      "6+": [
+       0,
+       0
+      ]
+     },
+     "both": {
+      "0": [
+       0,
+       0
+      ],
+      "1": [
+       0,
+       0
+      ],
+      "2": [
+       0,
+       0
+      ],
+      "3": [
+       0,
+       0
+      ],
+      "4-5": [
+       0,
+       0
+      ],
+      "6+": [
+       0,
+       0
+      ]
+     },
+     "ahead2": {
+      "0": [
+       0,
+       0
+      ],
+      "1": [
+       0,
+       0
+      ],
+      "2": [
+       0,
+       0
+      ],
+      "3": [
+       0,
+       0
+      ],
+      "4-5": [
+       0,
+       0
+      ],
+      "6+": [
+       0,
+       0
+      ]
+     }
+    },
+    "stall_guess": {
+     "on_time": 572,
+     "late": 31,
+     "late_rate": 0.0514,
+     "reads_issued": 1532,
+     "gpu_ms_each": 1.288,
+     "host_ms_each_on_time": 2.817,
+     "dropped": 0
+    }
+   },
+   "pf_disposition": {
+    "abandoned": 546,
+    "promoted_demand": 414,
+    "promoted_background": 0,
+    "demoted": 431,
+    "issued_early": 1677,
+    "cap_checks_beside_demand": 7750155,
+    "cap_checks_inflight": 2153741,
+    "dropped_next_guess": 0,
+    "land_gate_up_early": 4935,
+    "land_down_early": 2471
+   },
+   "verify_n_hist": [
+    0,
+    1,
+    3,
+    1,
+    2,
+    46,
+    3,
+    87
+   ],
+   "cost_fit_resid_ms": {
+    "rounds": 143,
+    "mean": -17.411,
+    "rms": 34.368
+   },
+   "first256_tok_s": 30.378,
+   "after256_tok_s": 47.741,
+   "head_screen": {
+    "positions": 1018,
+    "median": 1,
+    "p90": 2,
+    "p99": 91,
+    "max": 10031,
+    "forwards": 143,
+    "fallbacks": 1,
+    "fallback_rate": 0.007
+   },
+   "eos": true,
+   "context_end": 946
+  }
+ ],
+ "decode_tok_s": 41.011,
+ "gen_tokens": 910,
+ "prefill_tokens": 37,
+ "prefill_s": 3.4,
+ "decode_s": 22.2,
+ "prefill_tok_s": 10.84,
+ "misses_per_token": 4.19,
+ "tokens_per_pass": 6.357,
+ "pf": {
+  "issued": 3209,
+  "routed_landed": 339,
+  "routed_reading": 1163,
+  "cancelled": 212
+ },
+ "blocking": {
+  "miss": 3203,
+  "taken": 603,
+  "reading": 1161
+ },
+ "blocking_per_token": 5.46,
+ "read_wait_ms_per_token": 9.126,
+ "stall_ms_per_token": 9.032,
+ "stalls_per_token": 3.015,
+ "io_mib": {
+  "demand": 68508.0,
+  "prefetch": 41597.9,
+  "background": 1656.0,
+  "draft": 1692.0,
+  "rows": 78.2,
+  "prefill": 0.0,
+  "pf_used": 25866.0,
+  "pf_wasted": 15731.9
+ },
+ "wasted_mib_per_pass": 110.01,
+ "read_wait_layers": [
+  [
+   143,
+   87,
+   307.6,
+   306.0
+  ],
+  [
+   143,
+   75,
+   289.9,
+   288.1
+  ],
+  [
+   143,
+   71,
+   210.6,
+   208.2
+  ],
+  [
+   143,
+   65,
+   194.8,
+   192.5
+  ],
+  [
+   143,
+   79,
+   270.2,
+   268.6
+  ],
+  [
+   143,
+   67,
+   191.8,
+   189.5
+  ],
+  [
+   143,
+   67,
+   175.6,
+   173.2
+  ],
+  [
+   143,
+   64,
+   183.4,
+   180.9
+  ],
+  [
+   143,
+   64,
+   144.8,
+   142.3
+  ],
+  [
+   143,
+   65,
+   178.6,
+   176.4
+  ],
+  [
+   143,
+   71,
+   195.2,
+   192.9
+  ],
+  [
+   143,
+   67,
+   179.9,
+   177.7
+  ],
+  [
+   143,
+   72,
+   204.2,
+   202.1
+  ],
+  [
+   143,
+   73,
+   230.6,
+   228.7
+  ],
+  [
+   143,
+   60,
+   153.4,
+   151.1
+  ],
+  [
+   143,
+   71,
+   224.5,
+   222.5
+  ],
+  [
+   143,
+   67,
+   179.2,
+   177.2
+  ],
+  [
+   143,
+   68,
+   216.3,
+   214.2
+  ],
+  [
+   143,
+   70,
+   215.3,
+   213.0
+  ],
+  [
+   143,
+   75,
+   245.8,
+   243.9
+  ],
+  [
+   143,
+   48,
+   123.5,
+   120.4
+  ],
+  [
+   143,
+   64,
+   187.6,
+   185.3
+  ],
+  [
+   143,
+   69,
+   202.7,
+   200.4
+  ],
+  [
+   143,
+   75,
+   213.9,
+   212.0
+  ],
+  [
+   143,
+   57,
+   150.5,
+   147.7
+  ],
+  [
+   143,
+   66,
+   186.3,
+   184.0
+  ],
+  [
+   143,
+   71,
+   182.7,
+   180.5
+  ],
+  [
+   143,
+   73,
+   225.3,
+   223.3
+  ],
+  [
+   143,
+   61,
+   175.0,
+   172.8
+  ],
+  [
+   143,
+   69,
+   203.1,
+   200.9
+  ],
+  [
+   143,
+   74,
+   217.9,
+   215.7
+  ],
+  [
+   143,
+   70,
+   196.9,
+   194.8
+  ],
+  [
+   143,
+   76,
+   212.8,
+   211.0
+  ],
+  [
+   143,
+   66,
+   207.8,
+   205.4
+  ],
+  [
+   143,
+   71,
+   234.7,
+   233.0
+  ],
+  [
+   143,
+   74,
+   247.0,
+   245.0
+  ],
+  [
+   143,
+   66,
+   230.7,
+   228.7
+  ],
+  [
+   143,
+   69,
+   246.2,
+   244.0
+  ],
+  [
+   143,
+   68,
+   235.7,
+   233.8
+  ],
+  [
+   143,
+   56,
+   223.0,
+   223.0
+  ]
+ ],
+ "guess": {
+  "all": {
+   "need": 5243,
+   "miss": 3203,
+   "coverage": {
+    "router": 0.1356,
+    "stall": 0.2535,
+    "both": 0.0,
+    "ahead2": 0.0
+   },
+   "coverage_any": 0.3891,
+   "by_source": {
+    "router": [
+     263,
+     404,
+     44,
+     966
+    ],
+    "stall": [
+     10,
+     751,
+     568,
+     203
+    ],
+    "both": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "ahead2": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "lead_ms": {
+    "router": 3.136,
+    "stall": 4.364,
+    "both": null,
+    "ahead2": null
+   }
+  },
+  "stalled": {
+   "need": 5108,
+   "miss": 3203,
+   "coverage": {
+    "router": 0.1134,
+    "stall": 0.2596,
+    "both": 0.0,
+    "ahead2": 0.0
+   },
+   "coverage_any": 0.3729,
+   "by_source": {
+    "router": [
+     134,
+     401,
+     44,
+     471
+    ],
+    "stall": [
+     8,
+     750,
+     568,
+     180
+    ],
+    "both": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "ahead2": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "lead_ms": {
+    "router": 3.129,
+    "stall": 4.366,
+    "both": null,
+    "ahead2": null
+   }
+  },
+  "hit_by_rank": {
+   "router": {
+    "0": [
+     303,
+     583
+    ],
+    "1": [
+     371,
+     1016
+    ],
+    "2": [
+     29,
+     58
+    ],
+    "3": [
+     8,
+     20
+    ],
+    "4-5": [
+     0,
+     0
+    ],
+    "6+": [
+     0,
+     0
+    ]
+   },
+   "stall": {
+    "0": [
+     1259,
+     1438
+    ],
+    "1": [
+     64,
+     84
+    ],
+    "2": [
+     5,
+     9
+    ],
+    "3": [
+     1,
+     1
+    ],
+    "4-5": [
+     0,
+     0
+    ],
+    "6+": [
+     0,
+     0
+    ]
+   },
+   "both": {
+    "0": [
+     0,
+     0
+    ],
+    "1": [
+     0,
+     0
+    ],
+    "2": [
+     0,
+     0
+    ],
+    "3": [
+     0,
+     0
+    ],
+    "4-5": [
+     0,
+     0
+    ],
+    "6+": [
+     0,
+     0
+    ]
+   },
+   "ahead2": {
+    "0": [
+     0,
+     0
+    ],
+    "1": [
+     0,
+     0
+    ],
+    "2": [
+     0,
+     0
+    ],
+    "3": [
+     0,
+     0
+    ],
+    "4-5": [
+     0,
+     0
+    ],
+    "6+": [
+     0,
+     0
+    ]
+   }
+  },
+  "stall_guess": {
+   "on_time": 572,
+   "late": 31,
+   "late_rate": 0.0514,
+   "reads_issued": 1532,
+   "gpu_ms_each": 1.288,
+   "host_ms_each_on_time": 2.817,
+   "dropped": 0
+  }
+ },
+ "pf_disposition": {
+  "abandoned": 546,
+  "promoted_demand": 414,
+  "promoted_background": 0,
+  "demoted": 431,
+  "issued_early": 1677,
+  "cap_checks_beside_demand": 7750155,
+  "cap_checks_inflight": 2153741,
+  "dropped_next_guess": 0,
+  "land_gate_up_early": 4935,
+  "land_down_early": 2471
+ },
+ "verify_n_hist": [
+  0,
+  1,
+  3,
+  1,
+  2,
+  46,
+  3,
+  87
+ ],
+ "head_screen": {
+  "positions": 1018,
+  "median": 1,
+  "p90": 2,
+  "p99": 91,
+  "max": 10031,
+  "forwards": 143,
+  "fallbacks": 1,
+  "fallback_rate": 0.007
+ },
+ "machine": {
+  "uptime_h": 48.57,
+  "bench_runs_since_boot": 31,
+  "free_lt16_gib": 7.31,
+  "free16_gib": 0.05,
+  "free32_gib": 0.0,
+  "resident_gb": 9.22,
+  "resident_gbps": 251.15,
+  "slot_gbps": 257.74
+ }
+}
