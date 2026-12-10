@@ -16,6 +16,21 @@ void *upload(const StDir &f, const StTensor &t) {
     void *d;
     CK(cudaMalloc(&d, t.nbytes));
     g_up_list.emplace_back(d, t.nbytes);
+    // STBL_UPLOAD_BOUNCE (cluster support, default 1; 0 off): the tensor goes through an ordinary heap buffer in 64 MiB pieces
+    // rather than from the checkpoint's file mapping. On 2026-12-09 about half of the loads on one DGX Spark (driver
+    // 580.196.07, kernel 7.0.0-1027-nvidia-64k) spun for good inside cudaMemcpy from the mapping; this is the test for that.
+    static const bool bounce = [] { const char *e = getenv("STBL_UPLOAD_BOUNCE"); return !e || !e[0] || atoi(e); }();
+    if (bounce) {
+        const size_t step = 64u << 20;
+        std::vector<uint8_t> buf(std::min<size_t>(step, t.nbytes));
+        const uint8_t *src = f.data(t);
+        for (size_t at = 0; at < t.nbytes; at += step) {
+            const size_t nb = std::min(step, (size_t)t.nbytes - at);
+            memcpy(buf.data(), src + at, nb);
+            CK(cudaMemcpy((uint8_t *)d + at, buf.data(), nb, cudaMemcpyHostToDevice));
+        }
+        return d;
+    }
     CK(cudaMemcpy(d, f.data(t), t.nbytes, cudaMemcpyHostToDevice));
     return d;
 }
