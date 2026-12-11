@@ -3,6 +3,8 @@
 Per-sample output of `scripts/bench_suite.py` (`NAME.json`, `NAME.ids.json`) for the figures quoted in the pull requests
 [#3 to #9](https://github.com/joyzhang14-14/STBLarge/pulls) of joyzhang14-14/STBLarge. Measured on 2026-12-09 and 2026-12-10.
 
+**The runs for the README (one machine on `main`, two machines on the rebased series, with exact commits and commands) are in [`readme-2026-12-11/`](readme-2026-12-11/).** Everything below is the earlier set.
+
 **What these runs are not:** they were not made at a published commit. All of them ran on a working tree based on upstream
 `6608257`, at the stage the work had reached that day (see the table). They are here so the numbers in the PRs can be
 checked. A clean run of all 13 samples at the exact commits of the rebased series will replace them.
