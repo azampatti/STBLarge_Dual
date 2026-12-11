@@ -160,6 +160,7 @@ int pf_pass(stbl_model *m, PfState &p, const int *tokens, int n, float *logits_o
     try {
         for (int il = 0; il < c.layers; il++) {
             Layer &l = m->L[il];
+            pff_layer(m);  // STBL_PF_FAST
             // ---- stage 1, sub-chunk by sub-chunk: the recipe's front half (the FFN input into p.xn), the routers, its shared FFN
             m->recipe->pf_layer(m, p, il, n);
             for (int j0 = 0; j0 < n; j0 += S) {
@@ -185,6 +186,7 @@ int pf_pass(stbl_model *m, PfState &p, const int *tokens, int n, float *logits_o
                     else stbl_pf_strided(p.router2, nx.gate_w, 0, nullptr, p.xn, c.dim, E, E, c.dim, sn, 0, 0, m->st);
                     CK(cudaMemcpyAsync(p.scores2_h + (size_t)j0 * E, p.router2, (size_t)sn * E * 4, cudaMemcpyDeviceToHost, m->st));
                 }
+                pf_mark(m, p, 9);
                 m->recipe->pf_shared(m, p, il, j0, sn);
             }
             pf_write_state(m, p, il, n);
@@ -480,7 +482,7 @@ int pf_pass(stbl_model *m, PfState &p, const int *tokens, int n, float *logits_o
                 m->recipe->pf_back(m, p, il, j0, sn);
             }
             m->recipe->pf_layer_end(m, p, il);
-            pf_mark(m, p, 4);
+            pf_mark(m, p, 11);
         }
     } catch (...) {
         finish();
@@ -585,6 +587,10 @@ int prefill(stbl_model *m, const int *tokens, int n, float *logits) {
         for (int i = 0; i < 8; i++) fprintf(stderr, " %s %.2fs", nm[i], p->t[i]);
         fprintf(stderr, "\n");
         std::fill(p->t, p->t + 8, 0.0);
+        const char *nm2[21] = {"hc pre+norm (attn)", "attn products", "compressor/indexer", "sparse attn", "other dense", "sync", "routing/reads queued", "experts", "hb store", "routers", "shared expert", "moe sum/back", "input from hb", "engram", "mixes (attn)", "rope+quant of attn out", "wo_a", "wo_b", "hc_post", "mixes (ffn)", "hc pre+norm (ffn)"};
+        fprintf(stderr, "stbl: prefill %d positions, parts:", n);  // a line of its own: the line above is read by scripts
+        for (int i = 0; i < 21; i++) fprintf(stderr, " %s %.2fs |", nm2[i], p->t2[i]);
+        std::fill(p->t2, p->t2 + 21, 0.0);
     }
     return last;
 }

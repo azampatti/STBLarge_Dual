@@ -53,6 +53,7 @@
 #include "core/prefill.h"
 
 namespace {
+#include "core/pf_fast.cu"  // STBL_PF_FAST
 #include "core/prefill.cu"
 #define STBL_MODEL_PART STBL_PART_PREFILL
 #include "build/models.gen.cuh"

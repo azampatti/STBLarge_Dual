@@ -196,6 +196,7 @@
 // pick among them, mapped back to keys (stbl_pf_index_cand); the picks are those of the masked full row, bit for bit.
 #include <cuda.h>
 #include <cuda_runtime.h>
+#include "core/optlib.h"  // cuBLAS when its header is here (STBL_PF_FAST): opened at run time, never linked
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/io_uring.h>
@@ -273,6 +274,7 @@ namespace {
 #include "build/models.gen.cuh"
 
 }  // namespace
+#include "core/optlib.cu"  // the optional libraries' loader and forwarders (file scope)
 #include "core/engine.h"
 
 namespace {

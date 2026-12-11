@@ -267,6 +267,15 @@ void stbl_draft_stats(const stbl_model *m, uint64_t *hits, uint64_t *misses) {
     else *hits = *misses = 0;
 }
 
+// Fast prefill (core/pf_fast.cu): the layer-wise prefill's dense linears. mode 0: the exact kernels (bit for bit the decode
+// path); 1: the FP8 linears through tensor-core GEMMs; 2: every dense linear; < 0: no change. Returns the mode now in use.
+// STBL_PF_FAST at the first prefill sets it when this was not called. Between prefills only.
+int stbl_prefill_fast(stbl_model *m, int mode) {
+    (void)m;
+    if (mode >= 0) pff_set(mode);
+    return pff_mode();
+}
+
 void stbl_close(stbl_model *m) {
     if (m && m->head_screen && !m->hs_counts.empty()) {
         std::vector<int> v = m->hs_counts;
