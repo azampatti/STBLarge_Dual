@@ -15,14 +15,15 @@
 #   WORKER_MODEL_DIR  the checkpoint here: a full copy, or a skeleton (make_skeleton.py) when the experts come over the link
 # Optional: MODEL (the id the server answers to, deepseek-ai/DeepSeek-V4.1-Flash-1017), HEAD_REPO (this checkout's path, on
 # the head), HEAD_STATE (~/.stblarge-cluster on the head), WORK (~/.stblarge-cluster here: the split's lists), CTX (262144),
-# PORT (8008), SESSION_GIB (6), WORKER_HEADROOM (20 GiB left free here), SHARE (0.45: the worker's share of expert uses, for
+# PORT (8008), API_HOST (127.0.0.1: the address the server listens on; 0.0.0.0 opens it to every network the head is on, so
+# set API_KEY with it), API_KEY (none: the key every request must carry), SESSION_GIB (6), WORKER_HEADROOM (20 GiB left free here), SHARE (0.45: the worker's share of expert uses, for
 # resplit), PF_FAST (2: fast dense prefill, not bit-exact; 0: exact), PREFILL_MAX (32768: the most prompt tokens prefilled in
 # one pass; 16384 is the engine's default).
 [ -n "$CLUSTER_ENV" ] && . "$CLUSTER_ENV"
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 for v in HEAD HEAD_ADDR WORKER_ADDR HEAD_MODEL_DIR WORKER_MODEL_DIR; do [ -n "${!v}" ] || { echo "cluster.sh: set $v (see the header)"; exit 2; }; done
 HEAD_REPO=${HEAD_REPO:-$REPO}; HEAD_STATE=${HEAD_STATE:-'$HOME/.stblarge-cluster'}; WORK=${WORK:-$HOME/.stblarge-cluster}
-CTX=${CTX:-262144}; PORT=${PORT:-8008}; SESSION_GIB=${SESSION_GIB:-6}
+CTX=${CTX:-262144}; PORT=${PORT:-8008}; SESSION_GIB=${SESSION_GIB:-6}; API_HOST=${API_HOST:-127.0.0.1}
 PREFILL_MAX=${PREFILL_MAX:-32768}; PF_SLOTS=$((260 * PREFILL_MAX / 16384))  # both machines must agree; the worker frees slots for the pass's buffers
 MODEL=${MODEL:-deepseek-ai/DeepSeek-V4.1-Flash-1017}
 NET=$(echo "$HEAD_ADDR" | sed 's/,/:18800,/g'):18800
@@ -57,7 +58,7 @@ start)
   head "mkdir -p $HEAD_STATE"
   [ -f $WORK/head_warm.json ] && scp -q $WORK/head_warm.json $HEAD:$(head "echo $HEAD_STATE")/head_warm.json
   head "cd $HEAD_STATE; if [ ! -f cache-manifest.json ] && [ -f head_warm.json ]; then python3 -I -c 'import json,sys; json.dump({\"model\": sys.argv[1], \"time\": 0, \"keys\": json.load(open(\"head_warm.json\"))}, open(\"cache-manifest.json\", \"w\"))' $MODEL; fi
-    systemd-run --user --quiet --unit=stbl-serve --description='STBLarge head server' -p LimitMEMLOCK=infinity --setenv=STBL_CLUSTER_WORKER=$WORKER_ADDR:18700 --setenv=STBL_PF_FAST=${PF_FAST:-2} --setenv=STBL_PREFILL_MAX=$PREFILL_MAX --setenv=STBL_USAGE_FILE=$HEAD_STATE/usage.bin -p WorkingDirectory=$HEAD_REPO $HEAD_REPO/.venv/bin/stblarge serve $MODEL --no-download --host 0.0.0.0 --port $PORT --ctx $CTX --session-budget-gib $SESSION_GIB --state-dir $HEAD_STATE" || { stop; exit 1; }
+    systemd-run --user --quiet --unit=stbl-serve --description='STBLarge head server' -p LimitMEMLOCK=infinity --setenv=STBL_CLUSTER_WORKER=$WORKER_ADDR:18700 --setenv=STBL_PF_FAST=${PF_FAST:-2} --setenv=STBL_PREFILL_MAX=$PREFILL_MAX --setenv=STBL_USAGE_FILE=$HEAD_STATE/usage.bin -p WorkingDirectory=$HEAD_REPO $HEAD_REPO/.venv/bin/stblarge serve $MODEL --no-download --host $API_HOST ${API_KEY:+--api-key $API_KEY} --port $PORT --ctx $CTX --session-budget-gib $SESSION_GIB --state-dir $HEAD_STATE" || { stop; exit 1; }
   for i in $(seq 120); do head "curl -sf -m 3 localhost:$PORT/health >/dev/null" && break; sleep 2; done
   head "journalctl --user -u stbl-serve.service --no-pager --since '$t0' | grep -E 'expert cache|cluster:|listening|rror' | sed 's/^.*stblarge\[[0-9]*\]: /  /' | cut -c1-200"
   status ;;

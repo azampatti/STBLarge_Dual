@@ -87,10 +87,11 @@ int cl_pf_begin(stbl_model *m, PfState &p, int n) {
     memcpy(h + 1, &b, sizeof b);
     cl_post_recv(*c);
     cl_send(*c, sizeof(ClMsg) + sizeof b);
-    cl_recv(*c, 120);
+    const size_t rlen = cl_recv(*c, 120);
     const ClMsg *r = (const ClMsg *)c->rbuf;
-    ClPfBegin o;
-    memcpy(&o, r + 1, sizeof o);
+    ClPfBegin o = {};
+    if (rlen >= sizeof(ClMsg) + sizeof o) memcpy(&o, r + 1, sizeof o);
+    else o.err = 7;
     if (r->kind != kClPfOk || o.err) {
         fprintf(stderr, "stbl: cluster: the worker does not take a split prefill (code %u): the head runs them alone\n", o.err);
         c->pf_refused = true, c->mirror_pos = -1;
@@ -269,14 +270,17 @@ void cl_pf_worker(stbl_model *m, Cluster &c, const ClMsg &h, size_t len) {
     const Cfg &cf = m->c;
     PfState *pp = m->lwp;
     if (h.kind == kClPfBegin) {
-        ClPfBegin b;
-        memcpy(&b, c.rbuf + sizeof(ClMsg), sizeof b);
+        // Everything a peer sends is checked before it sizes or indexes anything here: the port has no authentication, so
+        // the worker must stay memory-safe whatever arrives (docs/cluster/README.md, "Trust").
+        ClPfBegin b = {};
+        if (len >= sizeof(ClMsg) + sizeof b) memcpy(&b, c.rbuf + sizeof(ClMsg), sizeof b);
         ClPfBegin o = {};
         try {
-            if (!pp || !m->recipe->pf_split()) o.err = 1;
-            else if ((int)b.S != pp->sub) o.err = 2;
-            else if ((int)b.N > pp->cap || b.M >= b.N || b.M % b.S) o.err = 3;
-            else if (b.P0 != 0 && (int)b.P0 != m->pos) o.err = 4;
+            if (len < sizeof(ClMsg) + sizeof b) o.err = 6;
+            else if (!pp || !m->recipe->pf_split()) o.err = 1;
+            else if (pp->sub < 1 || b.S != (uint32_t)pp->sub) o.err = 2;
+            else if (pp->cap < 1 || b.N < 1 || b.N > (uint32_t)pp->cap || b.M >= b.N || b.M % b.S) o.err = 3;
+            else if (m->pos < 0 || m->ctx < 1 || b.P0 > (uint32_t)m->ctx || b.N > (uint32_t)m->ctx - b.P0 || (b.P0 != 0 && b.P0 != (uint32_t)m->pos)) o.err = 4;
             else if (c.pf_on) o.err = 5;
             if (!o.err) {
                 if (b.P0 == 0) stbl_reset(m);
@@ -297,9 +301,9 @@ void cl_pf_worker(stbl_model *m, Cluster &c, const ClMsg &h, size_t len) {
     if (h.kind == kClPfEnd) {
         if (c.pf_on) {
             PfState &p = *pp;
-            if (h.n) {
+            if (h.n == (uint32_t)c.pf_N) {  // the pass succeeded on the head: the sequence moves by the pass's rows (never by a count the peer chose)
                 m->undo.clear(), m->undo_used = 0, m->batch_n = 0, m->rec_pend = 0;
-                m->pos += (int)h.n;
+                m->pos += c.pf_N;
                 m->batch_pos0 = m->pos;
             }
             pf_return(m, p);
@@ -318,6 +322,10 @@ void cl_pf_worker(stbl_model *m, Cluster &c, const ClMsg &h, size_t len) {
         try {
             if (!c.pf_on) throw std::runtime_error("no pass open");
             PfState &p = *pp;
+            if (h.il >= (uint32_t)cf.layers || m->L[h.il].kind != LayerKind::kMoE) throw std::runtime_error("not a layer a split pass takes");
+            if (h.n > (uint32_t)cf.experts || h.npairs > (uint64_t)c.pf_N * cf.topk ||
+                (size_t)c.pf_M * cf.dim * 4 + 8 * (size_t)h.n + 8 * (size_t)h.npairs > c.bulk_cap)
+                throw std::runtime_error("a request that does not fit the pass");
             const int il = (int)h.il, n = c.pf_N, M = c.pf_M, S = p.sub, ne = (int)h.n, np = (int)h.npairs, XW = cf.xw;
             auto tick = std::chrono::steady_clock::now();
             Layer &L = m->L[il];
@@ -355,7 +363,7 @@ void cl_pf_worker(stbl_model *m, Cluster &c, const ClMsg &h, size_t len) {
                         uint32_t j;
                         float w;
                         memcpy(&j, pr + 2 * (size_t)(g0 + t), 4), memcpy(&w, pr + 2 * (size_t)(g0 + t) + 1, 4);
-                        if ((int)j >= n) throw std::runtime_error("a pair past the pass");
+                        if (j >= (uint32_t)n) throw std::runtime_error("a pair past the pass");
                         p.xi_h[q] = (int)j, p.yi_h[q] = g0 + t, p.wts_h[q] = w;  // the output row: the pair's place in the request
                     }
                 }
@@ -388,10 +396,10 @@ void cl_pf_worker(stbl_model *m, Cluster &c, const ClMsg &h, size_t len) {
     try {
         if (!c.pf_on) throw std::runtime_error("no pass open");
         PfState &p = *pp;
+        if (h.il >= (uint32_t)cf.layers || m->L[h.il].kind != LayerKind::kMoE) throw std::runtime_error("not a layer a split pass takes");
         const int il = (int)h.il, n = c.pf_N, M = c.pf_M, S = p.sub, E = cf.experts, W = n - M;
         const bool f32 = h.n != 0;
         Layer &l = m->L[il];
-        if (il < 0 || il >= cf.layers || l.kind != LayerKind::kMoE) throw std::runtime_error("not a layer a split pass takes");
         pff_layer(m);
         const uint8_t *hsrc = c.brx + m->recipe->pf_split_load(m, p, il, c.brx, n);
         m->recipe->pf_layer(m, p, il, n);

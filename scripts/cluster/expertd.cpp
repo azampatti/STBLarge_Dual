@@ -6,6 +6,8 @@
 // One thread a connection. A request names a file of MODEL_DIR (no path), a range of codes and an optional range of
 // scales; the answer is a 32-byte header, then the codes' bytes, then the scales'. Reads are O_DIRECT, so nothing passes
 // through this machine's page cache.
+// There is no authentication and no encryption: it serves every file of MODEL_DIR to whoever can reach the address. Give it
+// addresses of a private link only.
 // Build: g++ -O2 -std=c++17 expertd.cpp -o expertd -lrdmacm -libverbs -lpthread
 #include <rdma/rdma_cma.h>
 #include <rdma/rdma_verbs.h>
@@ -97,14 +99,15 @@ static void serve(rdma_cm_id *id) {
         uint32_t err = 0;
         uint8_t *data = out + kAlign;  // the codes start here + (off % kAlign); the header goes right before them
         const uint64_t d = r.off % kAlign;
-        if (r.bytes > kMaxCodes || r.sbytes > kMaxScales || memchr(r.name, 0, sizeof r.name) == nullptr || strchr(r.name, '/')) {
+        if (r.bytes > kMaxCodes || r.sbytes > kMaxScales || memchr(r.name, 0, sizeof r.name) == nullptr || strchr(r.name, '/') || !r.name[0] ||
+            !strcmp(r.name, ".") || !strcmp(r.name, "..")) {  // a plain file name of the directory, nothing else
             err = 1;
         } else {
             int fd;
             auto it = fds.find(r.name);
             if (it == fds.end()) {
                 fd = open((g_dir + "/" + r.name).c_str(), O_RDONLY | O_DIRECT);
-                fds[r.name] = fd;
+                if (fd >= 0) fds[r.name] = fd;  // (a name that does not open is not remembered: the table holds real files only)
             } else {
                 fd = it->second;
             }

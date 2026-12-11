@@ -17,6 +17,26 @@ Every figure in these documents was measured on 2026-12-09 and 2026-12-10 on the
 DeepSeek-V4.1-Flash-1017 at the pinned revision `1bae0e1`. Nothing here was tested on Hy4-flash, GLM-5.3-Flash or
 Qwen3.8-Flash-Next; where the code is written for DeepSeek's expert layout only, the document says so.
 
+## Trust
+
+The two-machine mode is written for two machines of one owner on a private link. What that means in practice:
+
+- **No authentication and no encryption** on the worker's port, on `expertd`'s ports or between them. Whoever can reach
+  the worker's port can have it compute experts; whoever can reach `expertd` can read every file of the model directory
+  it serves. Give them addresses of the private link only, and check that nothing routes other networks onto that link
+  (RoCE v2 is routable UDP: a host with IP forwarding on and no forwarding rule between its LAN and the link exposes
+  both ports to the LAN).
+- **The worker checks what it is sent.** Every count, index and length of a request is validated before it sizes or
+  indexes anything, so a wrong or hostile peer gets an error code, not a crash or a write outside its buffers. The
+  bulk buffers a peer may write with RDMA are registered regions of exactly the size announced; nothing else of the
+  process is exposed to remote writes.
+- **The head trusts its worker for the numbers.** A worker can return wrong expert outputs, and `expertd` can serve
+  wrong weights: neither is detected (no checksums). Sizes and counts of their answers are checked.
+- **The HTTP server is the engine's own.** `cluster.sh` starts it on `127.0.0.1` unless `API_HOST` says otherwise; with
+  `API_HOST=0.0.0.0` set `API_KEY` too, or anyone on the head's networks can use the model.
+- Local users of either machine can open the RDMA devices (they are world-accessible by default) and so reach both
+  ports.
+
 ## Test setup
 
 - **Head:** NVIDIA DGX Spark, 4 TB Samsung MZALC4T0HBL1 (PCIe 5.0 x4), holds the full checkpoint.
