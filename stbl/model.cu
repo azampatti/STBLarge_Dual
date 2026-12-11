@@ -213,6 +213,7 @@
 #include <sys/syscall.h>
 #include <sys/uio.h>
 #include <unistd.h>
+#include "core/optlib_rdma.h"  // librdmacm / libibverbs when their headers are here (the two-machine modes)
 
 #include <algorithm>
 #include <atomic>
@@ -275,11 +276,14 @@ namespace {
 
 }  // namespace
 #include "core/optlib.cu"  // the optional libraries' loader and forwarders (file scope)
+#include "core/optlib_rdma.cu"
 #include "core/engine.h"
+#include "core/cluster.h"  // cluster support: the expert worker
 
 namespace {
 #define STBL_MODEL_PART STBL_PART_ACCESS
 #include "build/models.gen.cuh"
+#include "core/cluster.cu"
 #include "core/engine_upload.cu"
 #define STBL_MODEL_PART STBL_PART_UPLOAD
 #include "build/models.gen.cuh"

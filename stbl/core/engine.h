@@ -2,7 +2,10 @@
 // split_engine.py: not a compile unit: stbl/model.cu includes it in the original order, at file scope.
 
 
+struct Cluster;  // core/cluster.h (cluster support)
+
 struct stbl_model {
+    Cluster *cl = nullptr;  // cluster support: the link to the expert worker (head), or this worker's own state
     StDir f;        // the checkpoint's shards
     Cfg c;
     std::vector<Layer> L;

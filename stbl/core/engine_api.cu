@@ -6,6 +6,7 @@ stbl_model *stbl_open(const char *path, int ctx, int expert_slots, char *err, in
     try {
         load(m, path, ctx, expert_slots);
         derived_writeback(true);  // the derived copies' source sha256s their manifests lacked, now that every check passed
+        if (const char *w = getenv("STBL_CLUSTER_WORKER"); w && w[0]) cl_connect(m, w);  // cluster support: this is the head
         return m;
     } catch (const std::exception &e) {
         derived_writeback(false);
@@ -276,7 +277,20 @@ int stbl_prefill_fast(stbl_model *m, int mode) {
     return pff_mode();
 }
 
+// Cluster support: serve as an expert worker on addr:port until the head leaves (core/cluster.cu). The caller has warmed the
+// cache with the experts of its share. Returns 0, or -1.
+int stbl_cluster_serve(stbl_model *m, const char *addr, int port) {
+    try {
+        cl_serve(m, addr, port);
+        return 0;
+    } catch (const std::exception &e) {
+        m->err = e.what();
+        return -1;
+    }
+}
+
 void stbl_close(stbl_model *m) {
+    if (m && m->cl) cl_close(m);
     if (m && m->head_screen && !m->hs_counts.empty()) {
         std::vector<int> v = m->hs_counts;
         std::sort(v.begin(), v.end());
