@@ -8,6 +8,7 @@ starting from STBLarge commit `6608257` (2026-12-08). One document per fix or fe
 | 2 | [Expert worker: a second machine computes part of each layer's routed experts](02-expert-worker.md) | Feature | Done, measured |
 | 3 | [Filling a worker's expert cache over RDMA](03-network-expert-load.md) | Feature | Done, measured |
 | 4 | [Usage recording and a usage-based split](04-usage-split.md) | Feature | Done, measured |
+| 5 | [Launcher, benchmark switches and helper tools](05-tools.md) | Tooling | Done |
 | 6 | [Fast dense prefill (`STBL_PF_FAST`)](06-fast-dense-prefill.md) | Feature | Done, measured; no quality evaluation yet |
 
 Every figure in these documents was measured on 2026-12-09 and 2026-12-10 on the setup described in each, with
@@ -22,3 +23,14 @@ Qwen3.8-Flash-Next; where the code is written for DeepSeek's expert layout only,
   CUDA toolkit 13.0 (on the worker only; the head has the driver's `libcuda` and no toolkit).
 - **Link:** one 200G DAC cable, two functions a port. Raw RDMA write latency 2.9 us at 4 KiB, 8.7 us at 64 KiB, 26 us at
   256 KiB, 82 us at 1 MiB (`ib_write_lat`); 109 Gb/s on one function, 196 Gb/s with both (`ib_write_bw`).
+
+## Headline result
+
+Thirteen samples of `scripts/bench_suite.py`, context 262,144, `STBL_CACHE_RESERVE_GIB=8`, cold start a sample, draft
+head and every prefetching mechanism on. Generation speed in tokens/s:
+
+| | One machine | Two, split by id | Two, split by usage | Two, usage split, head cache warmed |
+|---|---|---|---|---|
+| Mean of 13 | 19.65 | 26.45 | 27.63 | 28.04 |
+
+The generated tokens are identical in all four columns on all 13 samples (20,496 tokens in all).
