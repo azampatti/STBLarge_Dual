@@ -2,6 +2,10 @@
 // model.cu includes it before core/moe_sched.cu, inside the anonymous namespace.
 
 float *dalloc(size_t n);  // core/engine_util.cu
+// The worker's side of the split prefill (core/cluster_pf.cu sets it: that file is in the prefill's own namespace).
+void (*g_cl_pf_worker)(stbl_model *m, Cluster &c, const ClMsg &h, size_t len) = nullptr;
+void (*g_cl_pf_return)(stbl_model *m) = nullptr;
+void pf_return_hook(stbl_model *m) { if (g_cl_pf_return) g_cl_pf_return(m); }
 
 #ifdef STBL_HAVE_RDMA
 [[noreturn]] void cl_fail(const std::string &what) { throw std::runtime_error("cluster: " + what + " (" + strerror(errno) + ")"); }
@@ -113,6 +117,7 @@ void cl_connect(stbl_model *m, const char *where) {
         len != sizeof(ClMsg) + bits)
         throw std::runtime_error("cluster: the worker holds another model");
     c->owned = (int)r->aux;
+    c->pf_cap = (r->seq & 1) != 0;  // the worker can take part of a prefill
     c->own.assign(c->rbuf + sizeof(ClMsg), c->rbuf + sizeof(ClMsg) + bits);
     fprintf(stderr, "stbl: cluster: worker at %s holds %d of the %d routed experts (%.1f GiB); message buffers %zu KiB\n", where, c->owned,
             m->c.layers * m->c.experts, (double)c->owned * m->ec.slot_bytes / (1 << 30), c->cap >> 10);
@@ -326,10 +331,22 @@ void cl_serve(stbl_model *m, const char *addr, int port) {
         if (h.kind == kClHello) {
             ClMsg *r = cl_head(*c, kClInfo);
             r->il = m->c.layers, r->n = m->c.experts, r->npairs = m->c.topk, r->xw = m->c.xw, r->aux = (uint32_t)c->owned;
+            r->seq = g_cl_pf_worker && m->lwp && m->recipe->pf_split() ? 1 : 0;  // capabilities
             memcpy(c->sbuf + sizeof(ClMsg), own.data(), own.size());
             cl_post_recv(*c);
             cl_send(*c, sizeof(ClMsg) + own.size());
             continue;
+        }
+        if (h.kind == kClPfBegin || h.kind == kClPfLayer || h.kind == kClPfEnd || h.kind == kClPfExp) {  // the split prefill (core/cluster_pf.cu)
+            if (g_cl_pf_worker) {
+                try {
+                    g_cl_pf_worker(m, *c, h, len);
+                    continue;
+                } catch (const std::exception &e) {
+                    fprintf(stderr, "stbl: cluster worker: %s\n", e.what());
+                    break;
+                }
+            }
         }
         int err = 9;
         size_t out = sizeof(ClMsg);
@@ -360,6 +377,18 @@ void cl_serve(stbl_model *m, const char *addr, int port) {
     fprintf(stderr, "stbl: cluster worker: the head left after %llu calls, %.1f us of work each (%.1f queuing the kernels, %.1f waiting for "
             "the GPU, %.1f sending)\n", (unsigned long long)calls, calls ? 1000 * busy_ms / calls : 0.0, calls ? 1000 * prep_ms / calls : 0.0,
             calls ? 1000 * gpu_ms / calls : 0.0, calls ? 1000 * (busy_ms - prep_ms - gpu_ms) / calls : 0.0);
+    if (c->pf_on && m->lwp) {  // a pass the head left open
+        try {
+            pf_return_hook(m);
+        } catch (...) {
+        }
+        c->pf_on = false;
+    }
+    if (c->btx) {
+        rdma_dereg_mr(c->btx_mr), rdma_dereg_mr(c->brx_mr);
+        cudaFreeHost(c->btx), cudaFreeHost(c->brx);
+        c->btx = c->brx = nullptr, c->bulk_cap = 0;
+    }
     rdma_disconnect(c->id);
     rdma_dereg_mr(c->smr), rdma_dereg_mr(c->rmr);
     rdma_destroy_ep(c->id);

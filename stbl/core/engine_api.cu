@@ -108,6 +108,7 @@ void stbl_reset(stbl_model *m) {
     ev_long_set(m, false);
     m->ev_off += m->pos;  // the eviction clock carries on
     m->pos = 0;
+    m->seq_epoch++;  // cluster support: the worker's mirror of the sequence no longer stands for it
     m->rec_pend = 0;  // kRecurrent: the recipe's begin at position 0 starts from a zero state
     m->ev_long_from = 0;
     if (m->state.hist) m->state.hist->clear();

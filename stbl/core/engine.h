@@ -5,6 +5,7 @@
 struct Cluster;  // core/cluster.h (cluster support)
 
 struct stbl_model {
+    uint64_t seq_epoch = 0;  // cluster support: grows whenever the sequence in the engine is replaced (stbl_reset, a state load, a slot switch): a split prefill continues only the sequence the worker followed
     std::vector<uint64_t> use_cnt;  // cluster support, STBL_USAGE_FILE: forwards that routed each main expert [layers][experts]
     std::string use_path;
     Cluster *cl = nullptr;  // cluster support: the link to the expert worker (head), or this worker's own state

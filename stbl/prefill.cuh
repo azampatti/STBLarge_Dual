@@ -57,4 +57,5 @@ namespace {
 #include "core/prefill.cu"
 #define STBL_MODEL_PART STBL_PART_PREFILL
 #include "build/models.gen.cuh"
+#include "core/cluster_pf.cu"  // cluster support: the prefill split with the expert worker
 #include "core/prefill_pass.cu"
