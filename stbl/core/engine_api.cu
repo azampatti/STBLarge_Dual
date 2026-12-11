@@ -277,6 +277,18 @@ int stbl_prefill_fast(stbl_model *m, int mode) {
     return pff_mode();
 }
 
+// Cluster support: the listed experts read from another machine's drive over RDMA into free cache slots (core/cluster_load.cu;
+// scripts/cluster/expertd.cpp serves them). where: "ADDR:PORT[,ADDR:PORT...]", the connections spread over them. Returns the experts
+// loaded, or -1; stats (if given) gets bytes moved, seconds, pieces.
+int stbl_cluster_netload(stbl_model *m, const char *where, const uint64_t *keys, int n, int threads, double *stats) {
+    try {
+        return cl_netload(m, where, keys, n, threads, stats);
+    } catch (const std::exception &e) {
+        m->err = e.what();
+        return -1;
+    }
+}
+
 // Cluster support: serve as an expert worker on addr:port until the head leaves (core/cluster.cu). The caller has warmed the
 // cache with the experts of its share. Returns 0, or -1.
 int stbl_cluster_serve(stbl_model *m, const char *addr, int port) {

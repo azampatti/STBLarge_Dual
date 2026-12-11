@@ -6,6 +6,7 @@ starting from STBLarge commit `6608257` (2026-12-08). One document per fix or fe
 | # | Document | Kind | State |
 |---|---|---|---|
 | 2 | [Expert worker: a second machine computes part of each layer's routed experts](02-expert-worker.md) | Feature | Done, measured |
+| 3 | [Filling a worker's expert cache over RDMA](03-network-expert-load.md) | Feature | Done, measured |
 | 6 | [Fast dense prefill (`STBL_PF_FAST`)](06-fast-dense-prefill.md) | Feature | Done, measured; no quality evaluation yet |
 
 Every figure in these documents was measured on 2026-12-09 and 2026-12-10 on the setup described in each, with

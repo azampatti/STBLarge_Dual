@@ -296,6 +296,7 @@ namespace {
 #include "core/experimental.cu"
 #define STBL_MODEL_PART STBL_PART_MOE
 #include "build/models.gen.cuh"
+#include "core/cluster_load.cu"  // cluster support: a worker's cache filled over RDMA
 #include "core/moe_sched.cu"
 #include "core/draft_moe.cu"  // a draft head's MoE layer through the core's cache (group_moe)
 #define STBL_MODEL_PART STBL_PART_ATTN
