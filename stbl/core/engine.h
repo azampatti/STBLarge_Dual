@@ -5,6 +5,8 @@
 struct Cluster;  // core/cluster.h (cluster support)
 
 struct stbl_model {
+    std::vector<uint64_t> use_cnt;  // cluster support, STBL_USAGE_FILE: forwards that routed each main expert [layers][experts]
+    std::string use_path;
     Cluster *cl = nullptr;  // cluster support: the link to the expert worker (head), or this worker's own state
     StDir f;        // the checkpoint's shards
     Cfg c;

@@ -7,6 +7,8 @@ stbl_model *stbl_open(const char *path, int ctx, int expert_slots, char *err, in
         load(m, path, ctx, expert_slots);
         derived_writeback(true);  // the derived copies' source sha256s their manifests lacked, now that every check passed
         if (const char *w = getenv("STBL_CLUSTER_WORKER"); w && w[0]) cl_connect(m, w);  // cluster support: this is the head
+        if (const char *u = getenv("STBL_USAGE_FILE"); u && u[0])  // cluster support: count the routed experts, added to this file at close
+            m->use_path = u, m->use_cnt.assign((size_t)m->c.layers * m->c.experts, 0);
         return m;
     } catch (const std::exception &e) {
         derived_writeback(false);
@@ -303,6 +305,19 @@ int stbl_cluster_serve(stbl_model *m, const char *addr, int port) {
 
 void stbl_close(stbl_model *m) {
     if (m && m->cl) cl_close(m);
+    if (m && !m->use_cnt.empty()) {  // STBL_USAGE_FILE: uint64 [layers][experts], this run's counts added to the file's
+        std::vector<uint64_t> old(m->use_cnt.size(), 0);
+        if (FILE *f = fopen(m->use_path.c_str(), "rb")) {
+            if (fread(old.data(), 8, old.size(), f) != old.size()) std::fill(old.begin(), old.end(), 0);
+            fclose(f);
+        }
+        for (size_t i = 0; i < old.size(); i++) old[i] += m->use_cnt[i];
+        if (FILE *f = fopen((m->use_path + ".part").c_str(), "wb")) {
+            const bool ok = fwrite(old.data(), 8, old.size(), f) == old.size();
+            fclose(f);
+            if (ok) rename((m->use_path + ".part").c_str(), m->use_path.c_str());
+        }
+    }
     if (m && m->head_screen && !m->hs_counts.empty()) {
         std::vector<int> v = m->hs_counts;
         std::sort(v.begin(), v.end());

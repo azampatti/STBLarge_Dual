@@ -326,6 +326,8 @@ void moe(stbl_model *m, int il, const float *x, float *out, int n) {
             if (std::find(routed_all.begin(), routed_all.end(), e) == routed_all.end()) routed_all.push_back(e);
     }
     m->last_route = order[n - 1];
+    if (!m->use_cnt.empty())  // cluster support: STBL_USAGE_FILE
+        for (int e : routed_all) m->use_cnt[(size_t)il * E + e]++;
     if (m->spec) spec_record(m, il, n, sc, order);
     if (m->cost_ready && n > 1) {  // STBL_COSTLOG: uncached experts each position adds
         std::vector<int> seen;
