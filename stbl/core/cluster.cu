@@ -89,6 +89,23 @@ ClMsg *cl_head(Cluster &c, ClKind kind) {
 // ---- head ------------------------------------------------------------------------------------------------------------
 
 // STBL_CLUSTER_WORKER=ADDR:PORT at open: connect to the worker and take its share (per_layer) from its answer.
+size_t cl_pf_bytes(const stbl_model *m, int n);  // core/cluster_pf.cu
+
+// What a head's split prefill holds besides the expert cache (core/cluster_pf.cu): its two pinned bulk buffers, the request
+// buffer and the stage of the worker's expert rows, at the largest pass (cap positions: STBL_PREFILL_MAX). The load keeps it out of the
+// cache when STBL_CLUSTER_WORKER is set and a pass can be split; 0 otherwise. (Without it a 16,384-position pass on a 128 GB
+// DGX Spark with DeepSeek-V4.1-Flash at the default headroom ended in the kernel's out-of-memory kill.)
+double cl_pf_load_reserve_gib(const stbl_model *m, int cap) {
+    const char *w = getenv("STBL_CLUSTER_WORKER"), *sh = getenv("STBL_PF_SPLIT"), *mn = getenv("STBL_PF_SPLIT_MIN");
+    if (!w || !w[0] || cap < 1 || !m->recipe->pf_split() || (sh && sh[0] && atof(sh) <= 0)) return 0;
+    const size_t n = (size_t)cap;
+    if ((int)n < (mn && mn[0] ? atoi(mn) : 512)) return 0;
+    const size_t bulk = (cl_pf_bytes(m, (int)n) + (64 << 20) - 1) / (64 << 20) * (64 << 20);
+    const size_t req = n * m->c.dim * 4 + n * m->c.topk * 8 + (size_t)m->c.experts * 8 + 4096;
+    const size_t stage = n * m->c.topk * m->c.xw * 2 * 5 / 4;  // every pair of the pass, with the stage's quarter of slack
+    return (double)(2 * bulk + req + stage) / (double)(1LL << 30);
+}
+
 void cl_connect(stbl_model *m, const char *where) {
     std::string addr(where);
     const size_t colon = addr.rfind(':');
@@ -396,6 +413,7 @@ void cl_serve(stbl_model *m, const char *addr, int port) {
   }
 }
 #else  // built without the headers: the mode is refused, everything else runs as before
+double cl_pf_load_reserve_gib(const stbl_model *, int) { return 0; }
 void cl_connect(stbl_model *, const char *) { throw std::runtime_error("STBL_CLUSTER_WORKER: " "this build has no two-machine mode: the librdmacm / libibverbs headers were not found when it was compiled"); }
 void cl_stage(stbl_model *, int, int, std::vector<ClPair> &&) {}
 bool cl_pump(stbl_model *, bool) { return true; }
